@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, use } from 'react'
+import { useEffect, useState, use, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { MessageList } from '@/components/chat/message-list'
 import { ChatInput } from '@/components/chat/chat-input'
@@ -17,7 +17,7 @@ export default function ChatPage({ params }: ChatPageProps) {
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
 
-  const loadConversation = async () => {
+  const loadConversation = useCallback(async () => {
     if (resolvedParams.id === 'new') {
       setLoading(false)
       return
@@ -34,11 +34,11 @@ export default function ChatPage({ params }: ChatPageProps) {
     } finally {
       setLoading(false)
     }
-  }
+  }, [resolvedParams.id, router])
 
   useEffect(() => {
     loadConversation()
-  }, [resolvedParams.id])
+  }, [loadConversation])
 
   const handleSend = async (message: string, attachments?: Attachment[]) => {
     setSending(true)
@@ -62,7 +62,7 @@ export default function ChatPage({ params }: ChatPageProps) {
       } else {
         setConversation(prev => prev ? {
           ...prev,
-          messages: [...prev.messages, ...(conversation?.messages || []), data.message]
+          messages: [...prev.messages, data.message]
         } : null)
       }
     } catch (error) {
