@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 })
     }
 
-    const apiKey = process.env.MINIMAX_API_KEY
+    const apiKey = process.env.MINIMAX_API_KEY || request.headers.get('x-api-key')
     if (!apiKey) {
       return NextResponse.json({ error: 'MINIMAX_API_KEY not configured' }, { status: 500 })
     }
