@@ -1,16 +1,19 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 
 export function ApiKeyForm() {
-  const router = useRouter()
   const [apiKey, setApiKey] = useState('')
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    const saved = localStorage.getItem('minimax_api_key')
+    if (saved) setApiKey(saved)
+  }, [])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
