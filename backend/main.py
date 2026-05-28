@@ -3,6 +3,11 @@ import json
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from dotenv import load_dotenv
+import anthropic
+
+# Load environment variables from .env file
+load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
 app = FastAPI()
 
@@ -37,35 +42,33 @@ async def health():
 @app.post("/analyze")
 async def analyze(request: AnalyzeRequest):
     try:
-        api_key = os.getenv("MINIMAX_API_KEY")
+        api_key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("MINIMAX_API_KEY")
         if not api_key:
-            raise HTTPException(status_code=500, detail="MINIMAX_API_KEY not configured")
+            raise HTTPException(status_code=500, detail="ANTHROPIC_API_KEY not configured")
 
-        import requests
-
-        url = "https://api.minimax.chat/v1/text/chatcompletion_pro"
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
+        client = anthropic.Anthropic(api_key=api_key)
 
         prompt = build_prompt(request.data, request.question)
 
-        payload = {
-            "model": "MiniMax-Text-01",
-            "messages": [
-                {"role": "user", "content": prompt}
-            ],
-            "max_tokens": 2048
-        }
+        message = client.messages.create(
+            model="MiniMax-M2.7",
+            max_tokens=2048,
+            system="你是一个数据分析助手。请根据用户提供的数据回答问题。用中文回答。",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
 
-        response = requests.post(url, headers=headers, json=payload)
+        # Extract text from response (skip thinking blocks)
+        result_text = ""
+        for block in message.content:
+            if block.type == "text":
+                result_text += block.text
 
-        if response.status_code != 200:
-            raise HTTPException(status_code=500, detail=f"MiniMax API error: {response.text}")
-
-        result = response.json()
-        return {"result": result['choices'][0]['message']['content']}
+        return {"result": result_text}
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
