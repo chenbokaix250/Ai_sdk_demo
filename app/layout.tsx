@@ -5,8 +5,8 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'AI Chat Assistant',
-  description: '智能軟體工程助手',
+  title: 'Data Analysis Assistant',
+  description: 'Upload files and ask questions about your data',
 }
 
 export default function RootLayout({
@@ -15,7 +15,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="zh-CN" className="dark">
+    <html lang="en">
       <body className={inter.className}>{children}</body>
     </html>
   )
