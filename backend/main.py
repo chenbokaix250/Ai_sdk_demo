@@ -1,10 +1,12 @@
 import os
 import json
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
 import anthropic
+import aiosqlite
 
 # Load environment variables from .env file
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
@@ -22,6 +24,30 @@ app.add_middleware(
 class AnalyzeRequest(BaseModel):
     data: list
     question: str
+
+class FeedbackRequest(BaseModel):
+    question: str
+    response: str
+    rating: int
+
+DB_PATH = os.path.join(os.path.dirname(__file__), 'feedback.db')
+
+async def init_db():
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                question TEXT NOT NULL,
+                response TEXT NOT NULL,
+                rating INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        await db.commit()
+
+@app.on_event("startup")
+async def startup():
+    await init_db()
 
 def build_prompt(data: list, question: str) -> str:
     """Build a prompt for MiniMax with the data and question."""
@@ -70,6 +96,19 @@ async def analyze(request: AnalyzeRequest):
 
         return {"result": result_text}
 
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/feedback")
+async def submit_feedback(request: FeedbackRequest):
+    try:
+        async with aiosqlite.connect(DB_PATH) as db:
+            await db.execute(
+                "INSERT INTO feedback (question, response, rating) VALUES (?, ?, ?)",
+                (request.question, request.response, request.rating)
+            )
+            await db.commit()
+        return {"success": True}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
